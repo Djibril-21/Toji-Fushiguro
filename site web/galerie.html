@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz JJK — Connais-tu Jujutsu Kaisen ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Serif+JP:wght@300;400;700;900&family=Barlow+Condensed:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:     #06040e;
+  --deep:    #0c0818;
+  --panel:   #120f20;
+  --border:  rgba(255,255,255,0.07);
+  --purple:  #7b2fff;
+  --violet:  #b06cff;
+  --pink:    #ff4fa0;
+  --gold:    #f0b429;
+  --white:   #f2eeff;
+  --muted:   #6b6490;
+  --green:   #22c55e;
+  --red:     #ef4444;
+  --glow-p:  rgba(123,47,255,0.5);
+  --hard-r:  #ff2200;
+  --hard-o:  #ff6600;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { height:100%; }
+body {
+  font-family: 'Barlow Condensed', sans-serif;
+  background: var(--ink);
+  color: var(--white);
+  min-height: 100vh;
+  cursor: none;
+  user-select: none;
+  overflow-x: hidden;
+}
+
+/* ── CURSOR ── */
+#cur      { position:fixed; width:10px; height:10px; background:var(--violet); border-radius:50%; pointer-events:none; z-index:99999; transform:translate(-50%,-50%); mix-blend-mode:exclusion; }
+#cur-ring { position:fixed; width:34px; height:34px; border:1px solid rgba(176,108,255,0.4); border-radius:50%; pointer-events:none; z-index:99998; transform:translate(-50%,-50%); transition:width .18s,height .18s; }
+#cur.hard-mode { background: var(--hard-r); }
+#cur-ring.hard-mode { border-color: rgba(255,34,0,0.6); }
+
+/* ── NOISE ── */
+body::before {
+  content:''; position:fixed; inset:0; z-index:9999; pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  background-size:180px 180px; opacity:.45;
+}
+
+/* ── BG ── */
+#bg {
+  position:fixed; inset:0; z-index:0; overflow:hidden;
+  background: radial-gradient(ellipse at 30% 20%, #1a0838 0%, #0c0818 40%, #06040e 80%);
+  transition: background 1s ease;
+}
+#bg.hard-bg {
+  background: radial-gradient(ellipse at 30% 20%, #2a0808 0%, #180818 40%, #06040e 80%);
+}
+
+.bg-kanji {
+  position:absolute; font-family:'Noto Serif JP',serif; font-weight:900;
+  color:rgba(123,47,255,0.04); pointer-events:none; line-height:1;
+  animation: kFloat linear infinite;
+}
+.bg-kanji.hard { color: rgba(255,34,0,0.04); }
+@keyframes kFloat { from{transform:translateY(0) rotate(0deg)} to{transform:translateY(-80px) rotate(8deg)} }
+
+/* ── LAYOUT ── */
+#app {
+  position:relative; z-index:10;
+  max-width: 700px; margin:0 auto;
+  padding: 0 20px 60px;
+  min-height: 100vh;
+  display:flex; flex-direction:column;
+}
+
+/* ── HEADER ── */
+#top-bar {
+  display:flex; justify-content:space-between; align-items:center;
+  padding: 28px 0 0;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 16px;
+  margin-bottom: 32px;
+}
+.logo {
+  font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:5px;
+  color:var(--white);
+}
+.logo span { color:var(--purple); }
+.q-counter {
+  font-family:'Bebas Neue',sans-serif; font-size:14px; letter-spacing:4px; color:var(--muted);
+}
+.q-counter b { color:var(--violet); }
+
+/* ── PROGRESS ── */
+#progress-bar {
+  width:100%; height:3px; background:rgba(255,255,255,0.05);
+  margin-bottom:36px; border-radius:2px; overflow:hidden;
+}
+#progress-fill {
+  height:100%; width:0%; border-radius:2px;
+  background: linear-gradient(90deg, var(--purple), var(--pink));
+  transition: width .5s cubic-bezier(.4,0,.2,1);
+  position:relative;
+}
+#progress-fill::after {
+  content:''; position:absolute; right:0; top:0; bottom:0; width:30px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.5));
+}
+#progress-fill.hard { background: linear-gradient(90deg, var(--hard-r), var(--hard-o)); }
+
+/* ── CATEGORY TAG ── */
+.cat-tag {
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:9px; letter-spacing:5px; text-transform:uppercase;
+  color:var(--violet); margin-bottom:14px;
+}
+.cat-tag::before { content:''; width:20px; height:1px; background:currentColor; }
+.cat-tag::after  { content:''; width:20px; height:1px; background:currentColor; }
+
+/* ── DIFF ALERT (HARD) ── */
+#hard-alert {
+  display:none; align-items:center; gap:10px;
+  background: linear-gradient(135deg, rgba(255,34,0,0.12), rgba(255,102,0,0.08));
+  border: 1px solid rgba(255,34,0,0.35);
+  border-left: 3px solid var(--hard-r);
+  padding: 10px 16px; margin-bottom: 18px; border-radius: 2px;
+  font-size:11px; letter-spacing:4px; text-transform:uppercase;
+  color: var(--hard-r); animation: hardAlertPulse 2s ease infinite;
+}
+#hard-alert.show { display:flex; }
+@keyframes hardAlertPulse {
+  0%,100%{ box-shadow: 0 0 0 0 rgba(255,34,0,0); }
+  50%    { box-shadow: 0 0 18px 2px rgba(255,34,0,0.18); }
+}
+#hard-alert-skull { font-size:18px; animation: skullSpin 4s ease infinite; }
+@keyframes skullSpin { 0%,90%{transform:rotate(0deg)} 95%{transform:rotate(-15deg)} 100%{transform:rotate(0deg)} }
+
+/* ── QUESTION ── */
+#question-wrap { margin-bottom:32px; }
+#question-num {
+  font-family:'Bebas Neue',sans-serif; font-size:11px; letter-spacing:6px;
+  color:var(--muted); margin-bottom:10px;
+}
+#question-text {
+  font-family:'Noto Serif JP',serif; font-weight:400;
+  font-size:clamp(17px,3vw,22px); line-height:1.55; color:var(--white);
+  min-height:60px;
+  transition: color 0.4s;
+}
+#question-text.hard-q { color: #ffe0dc; }
+
+/* ── ANSWERS ── */
+#answers { display:flex; flex-direction:column; gap:10px; margin-bottom:28px; }
+
+.ans-btn {
+  position:relative; overflow:hidden;
+  display:flex; align-items:center; gap:16px;
+  padding:16px 20px; cursor:none;
+  background:rgba(18,15,32,0.85);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:4px;
+  transition:border-color .15s, background .15s, transform .1s;
+  clip-path:polygon(0 4px,4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%);
+}
+.ans-btn::before {
+  content:''; position:absolute; inset:0;
+  background:var(--purple); opacity:0;
+  transition:opacity .15s;
+}
+.ans-btn.hard-ans { border-color: rgba(255,34,0,0.15); }
+.ans-btn.hard-ans:hover:not(.locked)::before { background: var(--hard-r); }
+.ans-btn:hover:not(.locked) { border-color:rgba(176,108,255,0.5); transform:translateX(4px); }
+.ans-btn.hard-ans:hover:not(.locked) { border-color:rgba(255,34,0,0.5); }
+.ans-btn:hover:not(.locked)::before { opacity:0.07; }
+
+.ans-letter {
+  font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:2px;
+  width:32px; height:32px; border-radius:3px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1);
+  color:var(--muted); transition:background .15s, color .15s, border-color .15s;
+  position:relative; z-index:1;
+}
+.ans-btn.hard-ans .ans-letter { border-color: rgba(255,34,0,0.2); }
+.ans-btn:hover:not(.locked) .ans-letter { background:rgba(176,108,255,0.2); color:var(--violet); border-color:var(--violet); }
+.ans-btn.hard-ans:hover:not(.locked) .ans-letter { background:rgba(255,34,0,0.2); color:var(--hard-r); border-color:var(--hard-r); }
+
+.ans-text {
+  font-size:15px; letter-spacing:1px; color:var(--white);
+  position:relative; z-index:1; line-height:1.3;
+}
+
+/* States */
+.ans-btn.correct {
+  border-color:var(--green) !important;
+  background:rgba(34,197,94,0.1) !important;
+  animation:correctPop .35s ease;
+}
+.ans-btn.correct .ans-letter { background:var(--green); color:#000; border-color:var(--green); }
+@keyframes correctPop {
+  0%{transform:translateX(4px) scale(1)}
+  40%{transform:translateX(4px) scale(1.02)}
+  100%{transform:translateX(4px) scale(1)}
+}
+
+.ans-btn.wrong {
+  border-color:var(--red) !important;
+  background:rgba(239,68,68,0.08) !important;
+  animation:wrongShake .3s ease;
+}
+.ans-btn.wrong .ans-letter { background:var(--red); color:#fff; border-color:var(--red); }
+@keyframes wrongShake {
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-6px)}
+  75%{transform:translateX(6px)}
+}
+
+.ans-btn.locked { cursor:none; }
+.ans-btn.reveal-correct {
+  border-color:rgba(34,197,94,0.4) !important;
+  background:rgba(34,197,94,0.05) !important;
+}
+.ans-btn.reveal-correct .ans-letter { color:var(--green); border-color:rgba(34,197,94,0.4); }
+
+/* Result icon */
+.ans-icon {
+  margin-left:auto; font-size:18px;
+  position:relative; z-index:1; opacity:0;
+  transition:opacity .2s;
+}
+.ans-btn.correct .ans-icon,
+.ans-btn.wrong   .ans-icon { opacity:1; }
+
+/* ── EXPLANATION ── */
+#explanation {
+  background:rgba(123,47,255,0.07);
+  border:1px solid rgba(123,47,255,0.2);
+  border-left:3px solid var(--purple);
+  padding:14px 18px;
+  font-size:13px; line-height:1.7; color:rgba(242,238,255,0.8);
+  border-radius:0 4px 4px 0;
+  margin-bottom:24px;
+  opacity:0; transform:translateY(8px);
+  transition:opacity .3s, transform .3s;
+}
+#explanation.show { opacity:1; transform:translateY(0); }
+#explanation.hard-expl { border-left-color: var(--hard-r); background: rgba(255,34,0,0.05); border-color: rgba(255,34,0,0.2); }
+
+/* ── NEXT BUTTON ── */
+#btn-next {
+  font-family:'Bebas Neue',sans-serif; font-size:15px; letter-spacing:7px;
+  color:var(--ink); background:var(--white); border:none; padding:14px 48px;
+  cursor:none; 
+  clip-path:polygon(0 6px,6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%);
+  align-self:flex-end;
+  opacity:0; transform:translateY(10px);
+  pointer-events:none;
+  transition:opacity .3s, transform .3s, background .2s;
+}
+#btn-next.show { opacity:1; transform:translateY(0); pointer-events:all; }
+#btn-next:hover { background:var(--violet); color:#fff; }
+#btn-next.hard-btn:hover { background:var(--hard-r); color:#fff; }
+
+/* ── HARD MODE OVERLAY (question entry animation) ── */
+#hard-overlay {
+  position:fixed; inset:0; z-index:300; pointer-events:none;
+  display:flex; align-items:center; justify-content:center;
+  opacity:0;
+}
+#hard-overlay.fire { animation: hardOverlayFire 1.2s ease forwards; }
+@keyframes hardOverlayFire {
+  0%  { opacity:0; }
+  20% { opacity:1; background: radial-gradient(ellipse at center, rgba(255,60,0,0.3) 0%, rgba(255,0,0,0.05) 60%, transparent 80%); }
+  80% { opacity:1; }
+  100%{ opacity:0; }
+}
+#hard-overlay-text {
+  font-family:'Bebas Neue',sans-serif; font-size:clamp(50px,10vw,90px); letter-spacing:12px;
+  color:var(--hard-r); text-shadow: 0 0 60px rgba(255,34,0,0.8), 0 0 120px rgba(255,34,0,0.4);
+  opacity:0;
+  transform: scale(0.5);
+}
+#hard-overlay.fire #hard-overlay-text {
+  animation: hardTextPop 1.2s cubic-bezier(.2,1.5,.4,1) forwards;
+}
+@keyframes hardTextPop {
+  0%  { opacity:0; transform: scale(0.3); }
+  35% { opacity:1; transform: scale(1.1); }
+  60% { opacity:1; transform: scale(1); }
+  90% { opacity:1; }
+  100%{ opacity:0; transform: scale(1.3); }
+}
+
+/* Crack effect for hard */
+#crack-overlay {
+  position:fixed; inset:0; z-index:290; pointer-events:none; opacity:0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='600'%3E%3Cpath d='M400,0 L380,120 L300,180 L360,240 L280,350 L400,600' stroke='rgba(255,34,0,0.3)' stroke-width='2' fill='none'/%3E%3Cpath d='M400,0 L420,130 L500,200 L440,260 L520,380 L400,600' stroke='rgba(255,34,0,0.2)' stroke-width='1.5' fill='none'/%3E%3Cpath d='M380,120 L250,200 L200,300' stroke='rgba(255,34,0,0.15)' stroke-width='1' fill='none'/%3E%3Cpath d='M420,130 L560,220 L600,320' stroke='rgba(255,34,0,0.15)' stroke-width='1' fill='none'/%3E%3C/svg%3E") center/cover;
+}
+#crack-overlay.crack { animation: crackAnim 1.4s ease forwards; }
+@keyframes crackAnim {
+  0%  { opacity:0; }
+  30% { opacity:1; }
+  70% { opacity:0.7; }
+  100%{ opacity:0; }
+}
+
+/* Screen borders for hard mode */
+#hard-border {
+  position:fixed; inset:0; z-index:280; pointer-events:none;
+  border: 0px solid var(--hard-r);
+  box-shadow: inset 0 0 0px rgba(255,34,0,0);
+  transition: box-shadow 0.6s, border 0.6s;
+}
+#hard-border.on {
+  border: 2px solid rgba(255,34,0,0.25);
+  box-shadow: inset 0 0 80px rgba(255,34,0,0.08);
+  animation: borderPulse 3s ease infinite;
+}
+@keyframes borderPulse {
+  0%,100%{ box-shadow: inset 0 0 80px rgba(255,34,0,0.05); }
+  50%    { box-shadow: inset 0 0 120px rgba(255,34,0,0.15); }
+}
+
+/* Floating embers for hard */
+.ember {
+  position:fixed; pointer-events:none; z-index:270;
+  width:3px; height:3px; border-radius:50%;
+  background: radial-gradient(circle, #ffaa00, #ff4400);
+  animation: emberRise linear forwards;
+}
+@keyframes emberRise {
+  0%  { transform: translateY(0) translateX(0) scale(1); opacity:1; }
+  100%{ transform: translateY(-300px) translateX(var(--dx)) scale(0); opacity:0; }
+}
+
+/* ── SCORE FLASH ── */
+#score-flash {
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+  z-index:200; pointer-events:none; text-align:center;
+  opacity:0;
+}
+#score-flash.pop { animation:scorePop .7s cubic-bezier(.2,1.4,.5,1) forwards; }
+@keyframes scorePop {
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}
+  30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}
+  60%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(.8)}
+}
+.sf-val { font-family:'Bebas Neue',sans-serif; font-size:72px; color:var(--gold); text-shadow:0 0 40px rgba(240,180,41,.7); }
+.sf-val.hard-pts { color:var(--hard-r); text-shadow:0 0 40px rgba(255,34,0,.8), 0 0 80px rgba(255,34,0,.4); font-size:90px; }
+.sf-lbl { font-size:10px; letter-spacing:6px; text-transform:uppercase; color:var(--violet); }
+.sf-lbl.hard-pts { color:var(--hard-r); }
+
+/* ── SCREEN FLASH ── */
+#flash { position:fixed; inset:0; z-index:150; pointer-events:none; opacity:0; }
+#flash.ok  { background:rgba(34,197,94,.12);  animation:fl .3s ease forwards; }
+#flash.bad { background:rgba(239,68,68,.12);   animation:fl .3s ease forwards; }
+#flash.hard-ok  { background:rgba(255,60,0,.2); animation:fl .5s ease forwards; }
+#flash.hard-bad { background:rgba(239,0,0,.2);  animation:fl .5s ease forwards; }
+@keyframes fl{from{opacity:1}to{opacity:0}}
+
+/* ── QUESTION ENTER ANIMATION ── */
+#question-wrap, #answers { animation: none; }
+.q-enter { animation: qSlideIn .45s cubic-bezier(.2,1,.4,1) both; }
+@keyframes qSlideIn {
+  from { opacity:0; transform: translateX(-20px); }
+  to   { opacity:1; transform: translateX(0); }
+}
+.a-enter { animation: aSlideIn .4s cubic-bezier(.2,1,.4,1) both; }
+@keyframes aSlideIn {
+  from { opacity:0; transform: translateY(12px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+/* ── RESULT SCREEN ── */
+#result-screen {
+  position:fixed; inset:0; z-index:500; overflow-y:auto;
+  background:rgba(6,4,14,0.98);
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  padding:60px 20px 80px;
+  opacity:0; pointer-events:none; transition:opacity .4s;
+}
+#result-screen.show { opacity:1; pointer-events:all; }
+
+.result-eyebrow { font-size:10px; letter-spacing:8px; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+.result-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(56px,11vw,100px); letter-spacing:4px; line-height:.9; text-align:center; color:var(--white); margin-bottom:6px; }
+.result-title span { color:var(--purple); }
+.result-score-wrap { display:flex; flex-direction:column; align-items:center; margin:24px 0; }
+.result-score { font-family:'Bebas Neue',sans-serif; font-size:80px; letter-spacing:2px; line-height:1; color:var(--gold); }
+.result-score-lbl { font-size:11px; letter-spacing:5px; text-transform:uppercase; color:var(--muted); margin-top:4px; }
+.result-rank { font-family:'Noto Serif JP',serif; font-size:22px; color:var(--violet); margin-top:8px; }
+
+.result-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; width:min(480px,100%); margin:20px 0 32px; }
+.res-stat { border:1px solid var(--border); padding:14px; text-align:center; background:rgba(18,15,32,0.6); }
+.res-stat-val { font-family:'Bebas Neue',sans-serif; font-size:32px; letter-spacing:2px; }
+.res-stat-lbl { font-size:9px; letter-spacing:4px; text-transform:uppercase; color:var(--muted); margin-top:2px; }
+
+.review-title { font-size:9px; letter-spacing:6px; text-transform:uppercase; color:var(--muted); margin-bottom:14px; width:min(580px,100%); }
+.review-list { width:min(580px,100%); display:flex; flex-direction:column; gap:8px; margin-bottom:32px; }
+.review-item { display:flex; gap:12px; align-items:flex-start; padding:10px 14px; border:1px solid var(--border); border-left:3px solid; font-size:13px; line-height:1.5; }
+.review-item.ok  { border-left-color:var(--green); background:rgba(34,197,94,0.04); }
+.review-item.nok { border-left-color:var(--red);   background:rgba(239,68,68,0.04); }
+.ri-icon { flex-shrink:0; margin-top:1px; }
+.ri-body { flex:1; }
+.ri-q    { color:var(--white); margin-bottom:3px; }
+.ri-a    { color:var(--muted); font-size:11px; }
+.ri-a span { color:var(--green); }
+.ri-diff { font-size:9px; letter-spacing:3px; padding:1px 6px; margin-left:6px; border-radius:2px; vertical-align:middle; }
+.ri-diff.easy   { background:rgba(34,197,94,.15); color:var(--green); }
+.ri-diff.medium { background:rgba(240,180,41,.12); color:var(--gold); }
+.ri-diff.hard   { background:rgba(255,34,0,.12); color:var(--hard-r); }
+
+.btn-res {
+  font-family:'Bebas Neue',sans-serif; font-size:15px; letter-spacing:7px;
+  color:var(--ink); background:var(--white); border:none; padding:14px 52px;
+  cursor:none; transition:background .2s;
+  clip-path:polygon(0 6px,6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%);
+}
+.btn-res:hover { background:var(--purple); color:#fff; }
+
+/* intro screen */
+#intro-screen {
+  position:fixed; inset:0; z-index:400;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;
+  background:rgba(6,4,14,0.99);
+}
+#intro-screen.hidden { display:none; }
+.intro-jp { font-family:'Noto Serif JP',serif; font-size:13px; letter-spacing:8px; color:var(--muted); }
+.intro-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(60px,12vw,110px); letter-spacing:5px; line-height:.88; text-align:center; }
+.intro-title .line1 { color:var(--white); display:block; }
+.intro-title .line2 { color:var(--purple); display:block; }
+.intro-sub { font-size:12px; letter-spacing:5px; text-transform:uppercase; color:var(--muted); }
+.intro-info { display:flex; gap:28px; margin-top:4px; flex-wrap:wrap; justify-content:center; }
+.info-pill { display:flex; flex-direction:column; align-items:center; gap:4px; border:1px solid var(--border); padding:12px 20px; }
+.info-pill-val { font-family:'Bebas Neue',sans-serif; font-size:28px; color:var(--violet); }
+.info-pill-lbl { font-size:9px; letter-spacing:4px; text-transform:uppercase; color:var(--muted); }
+.btn-intro {
+  font-family:'Bebas Neue',sans-serif; font-size:15px; letter-spacing:8px;
+  color:var(--ink); background:var(--white); border:none; padding:15px 56px;
+  cursor:none; margin-top:8px; transition:background .2s;
+  clip-path:polygon(0 6px,6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%);
+}
+.btn-intro:hover { background:var(--purple); color:#fff; }
+
+/* Intro categories legend */
+.intro-cats { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:4px; }
+.intro-cat-badge { font-size:9px; letter-spacing:3px; padding:4px 10px; border:1px solid var(--border); color:var(--muted); border-radius:2px; }
+
+/* Difficulty badges */
+.diff-badge {
+  font-size:10px; letter-spacing:4px; text-transform:uppercase; padding:3px 10px; border-radius:2px;
+}
+.diff-badge.easy   { background:rgba(34,197,94,.15); color:var(--green); border:1px solid rgba(34,197,94,.3); }
+.diff-badge.medium { background:rgba(240,180,41,.12); color:var(--gold); border:1px solid rgba(240,180,41,.3); }
+.diff-badge.hard   { background:rgba(255,34,0,.12); color:var(--hard-r); border:1px solid rgba(255,34,0,.3); animation: hardBadgePulse 2s ease infinite; }
+@keyframes hardBadgePulse {
+  0%,100%{ box-shadow:none; }
+  50%    { box-shadow: 0 0 10px rgba(255,34,0,0.4); }
+}
+
+/* Combo counter */
+#combo-wrap {
+  position:fixed; top:20px; right:20px; z-index:400;
+  opacity:0; transition:opacity .3s; text-align:center;
+  pointer-events:none;
+}
+#combo-wrap.show { opacity:1; }
+#combo-val { font-family:'Bebas Neue',sans-serif; font-size:42px; color:var(--gold); line-height:1; }
+#combo-lbl { font-size:8px; letter-spacing:5px; text-transform:uppercase; color:var(--muted); }
+.combo-pop { animation: comboPop .4s cubic-bezier(.2,1.6,.5,1) both; }
+@keyframes comboPop {
+  from{ transform: scale(0.5); }
+  to  { transform: scale(1); }
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur-ring"></div>
+<div id="flash"></div>
+<div id="hard-overlay"><div id="hard-overlay-text">NIVEAU DIFFICILE</div></div>
+<div id="crack-overlay"></div>
+<div id="hard-border"></div>
+<div id="score-flash"><div class="sf-val" id="sf-val">+10</div><div class="sf-lbl" id="sf-lbl">Correct !</div></div>
+<div id="combo-wrap"><div id="combo-val">×2</div><div id="combo-lbl">Combo</div></div>
+
+<!-- BG -->
+<div id="bg">
+  <div class="bg-kanji" style="top:5%;left:2%;font-size:280px;animation-duration:14s">呪</div>
+  <div class="bg-kanji" style="top:20%;right:3%;font-size:200px;animation-duration:18s;animation-delay:-6s">術</div>
+  <div class="bg-kanji" style="top:55%;left:8%;font-size:160px;animation-duration:22s;animation-delay:-10s">廻</div>
+  <div class="bg-kanji" style="top:70%;right:6%;font-size:220px;animation-duration:16s;animation-delay:-3s">戦</div>
+  <div class="bg-kanji" style="top:40%;left:40%;font-size:320px;animation-duration:20s;animation-delay:-8s;opacity:0.3">式</div>
+</div>
+
+<!-- INTRO -->
+<div id="intro-screen">
+  <div class="intro-jp">呪術廻戦 — 知識の試練</div>
+  <div class="intro-title">
+    <span class="line1">QUIZ</span>
+    <span class="line2">JUJUTSU KAISEN</span>
+  </div>
+  <div class="intro-sub">Teste ta connaissance du monde des sorciers</div>
+  <div class="intro-info">
+    <div class="info-pill"><div class="info-pill-val">40</div><div class="info-pill-lbl">Questions</div></div>
+    <div class="info-pill"><div class="info-pill-val">3</div><div class="info-pill-lbl">Niveaux</div></div>
+    <div class="info-pill"><div class="info-pill-val">∞</div><div class="info-pill-lbl">Rejouable</div></div>
+  </div>
+  <div class="intro-cats">
+    <span class="intro-cat-badge">Personnages</span>
+    <span class="intro-cat-badge">Techniques</span>
+    <span class="intro-cat-badge">Fléaux</span>
+    <span class="intro-cat-badge">Univers</span>
+    <span class="intro-cat-badge">Histoire</span>
+    <span class="intro-cat-badge">Combat</span>
+  </div>
+  <button class="btn-intro" id="btn-go">COMMENCER</button>
+</div>
+
+<!-- RESULT -->
+<div id="result-screen">
+  <div class="result-eyebrow" id="res-eyebrow">Résultats</div>
+  <div class="result-title"><span>QUIZ</span><br>TERMINÉ</div>
+  <div class="result-score-wrap">
+    <div class="result-score" id="res-score">0/40</div>
+    <div class="result-score-lbl">Bonnes réponses</div>
+    <div class="result-rank" id="res-rank"></div>
+  </div>
+  <div class="result-grid">
+    <div class="res-stat"><div class="res-stat-val" id="res-correct" style="color:var(--green)">0</div><div class="res-stat-lbl">Corrects</div></div>
+    <div class="res-stat"><div class="res-stat-val" id="res-wrong"   style="color:var(--red)">0</div><div class="res-stat-lbl">Erreurs</div></div>
+    <div class="res-stat"><div class="res-stat-val" id="res-pct"     style="color:var(--gold)">0%</div><div class="res-stat-lbl">Score</div></div>
+  </div>
+  <div class="review-title">RÉCAPITULATIF DES RÉPONSES</div>
+  <div class="review-list" id="review-list"></div>
+  <button class="btn-res" id="btn-restart">REJOUER</button>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div id="top-bar">
+    <div class="logo">QUIZ <span>JJK</span></div>
+    <div class="q-counter">Question <b id="qnum">1</b> / 40</div>
+  </div>
+
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+
+  <div id="hard-alert">
+    <div id="hard-alert-skull">💀</div>
+    <span>Question de niveau difficile — +30 pts</span>
+  </div>
+
+  <div id="question-wrap">
+    <div class="cat-tag" id="cat-tag">Personnages</div>
+    <div id="question-num">QUESTION 01</div>
+    <div id="question-text">Chargement...</div>
+  </div>
+
+  <div id="answers"></div>
+  <div id="explanation"></div>
+  <button id="btn-next">QUESTION SUIVANTE →</button>
+</div>
+
+<script>
+// ── CURSOR ──
+const cur=document.getElementById('cur'), curRing=document.getElementById('cur-ring');
+let mx=-100,my=-100,rx=-100,ry=-100;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+(function ac(){
+  cur.style.left=mx+'px';cur.style.top=my+'px';
+  rx+=(mx-rx)*.13;ry+=(my-ry)*.13;
+  curRing.style.left=rx+'px';curRing.style.top=ry+'px';
+  requestAnimationFrame(ac);
+})();
+function bigCursor(){ curRing.style.width='52px';curRing.style.height='52px'; }
+function normCursor(){ curRing.style.width='34px';curRing.style.height='34px'; }
+
+// ── QUESTIONS ──
+const ALL_QUESTIONS = [
+  // ══ FACILE (15 questions) ══
+  { q:"Quel est le nom complet du protagoniste principal de Jujutsu Kaisen ?", a:["Itadori Yuji","Fushiguro Megumi","Kugisaki Nobara","Okkotsu Yuta"], correct:0, cat:"Personnages", diff:"easy", expl:"Itadori Yuji est l'hôte de Ryomen Sukuna, le roi des fléaux. Sa force physique exceptionnelle lui permet de survivre à l'ingestion du premier doigt." },
+  { q:"Quel fléau légendaire est enfermé dans le corps d'Itadori Yuji ?", a:["Mahito","Ryomen Sukuna","Hanami","Geto Suguru"], correct:1, cat:"Fléaux", diff:"easy", expl:"Ryomen Sukuna est le roi des fléaux, dont les 20 doigts constituent des objets maudits de grade spécial dispersés dans le monde." },
+  { q:"Quelle est la technique innée de Gojo Satoru ?", a:["Zéro Distance","L'Infinie","Domaine Ouvert","Corps de Pierre"], correct:1, cat:"Techniques", diff:"easy", expl:"L'Infinie (Mugen) permet à Gojo de manipuler l'espace entre lui et tout objet, le rendant pratiquement intouchable." },
+  { q:"Quel est le grade maximal attribué aux sorciers jujutsu ?", a:["Grade 1","Grade Spécial","Semi-Grade 1","Grade Légendaire"], correct:1, cat:"Univers", diff:"easy", expl:"Le grade spécial est le rang le plus élevé. Seule une poignée de sorciers l'atteint, dont Gojo Satoru." },
+  { q:"Quel objet contient l'énergie maudite condensée de Sukuna ?", a:["Ses os","Ses yeux","Ses doigts","Son cœur"], correct:2, cat:"Fléaux", diff:"easy", expl:"Les 20 doigts de Sukuna sont des objets maudits de grade spécial. Chaque doigt ingéré augmente la puissance de Sukuna." },
+  { q:"Qui enseigne à Itadori, Fushiguro et Kugisaki lors de leur première année ?", a:["Nanami Kento","Gojo Satoru","Yaga Masamichi","Ijichi Kiyotaka"], correct:1, cat:"Personnages", diff:"easy", expl:"Gojo Satoru est l'enseignant responsable des élèves de première année à l'école jujutsu de Tokyo." },
+  { q:"Quelle est la technique innée de Kugisaki Nobara ?", a:["Boule de Flammes","Résonance de Paille","Corps d'Acier","Flèche Maudite"], correct:1, cat:"Techniques", diff:"easy", expl:"La Résonance de Paille (Straw Doll Technique) utilise des clous, un marteau et une poupée pour infliger des dégâts à distance." },
+  { q:"Comment s'appelle l'ennemi fléau qui peut remodeler les âmes humaines ?", a:["Jogo","Hanami","Mahito","Dagon"], correct:2, cat:"Fléaux", diff:"easy", expl:"Mahito est un fléau né de la haine entre humains, capable de manipuler la forme des âmes — et donc des corps." },
+  { q:"Quel est le symbole distinctif visible sur le visage de Sukuna quand il prend le contrôle ?", a:["Des flammes","Des tatouages noirs","Des yeux supplémentaires","Des cicatrices"], correct:1, cat:"Fléaux", diff:"easy", expl:"Sukuna possède des tatouages noirs caractéristiques sur tout son corps ainsi que des yeux supplémentaires quand il est en pleine forme." },
+  { q:"De quelle ville vient l'école jujutsu principale de la série ?", a:["Osaka","Kyoto","Tokyo","Sendai"], correct:2, cat:"Univers", diff:"easy", expl:"L'École Jujutsu Métropolitaine de Tokyo (Tokyo Jujutsu High) est l'établissement principal où étudient les protagonistes." },
+  { q:"Quel sorcier possède le bandage autour des yeux en combat ?", a:["Nanami Kento","Gojo Satoru","Yuta Okkotsu","Todo Aoi"], correct:1, cat:"Personnages", diff:"easy", expl:"Gojo Satoru porte un bandage sur les yeux pour limiter sa perception en dehors des combats, car ses yeux du Ciel sont trop puissants." },
+  { q:"Comment s'appelle l'ancêtre maudit avec qui Okkotsu Yuta a un lien particulier ?", a:["Hanako","Rika","Kana","Sato"], correct:1, cat:"Personnages", diff:"easy", expl:"Rika Orimoto est la fiancée décédée de Yuta, transformée en fléau spécial à cause de son attachement intense à lui." },
+  { q:"Quelle académie rival à Tokyo apparaît dans la série ?", a:["Sendai Jujutsu High","Osaka Jujutsu High","Kyoto Jujutsu High","Nagoya Jujutsu High"], correct:2, cat:"Univers", diff:"easy", expl:"L'École Jujutsu de Kyoto est l'établissement rival de Tokyo, participant notamment à l'échange annuel des sorciers." },
+  { q:"Quel est le prénom de la membre du clan Zenin intégrée dans les élèves de Tokyo ?", a:["Toji","Maki","Mai","Naobito"], correct:1, cat:"Personnages", diff:"easy", expl:"Maki Zenin est une élève de deuxième année dont la restriction céleste la prive d'énergie maudite, compensée par ses armes maudites." },
+  { q:"Quelle technique Fushiguro Megumi utilise-t-il principalement ?", a:["Invocation de Fléaux","Dix Ombres","Résonance des Fantômes","Sept Sabres"], correct:1, cat:"Techniques", diff:"easy", expl:"La technique des Dix Ombres permet à Fushiguro d'invoquer des shikigami en utilisant ses ombres comme médium." },
+
+  // ══ MOYEN (15 questions) ══
+  { q:"Quel est le vrai nom du domaine d'extension de Sukuna, considéré comme parfait ?", a:["Monde des Fléaux","Brasier de la Création","Jeu de Déchiquetage","Temple des Flammes"], correct:2, cat:"Techniques", diff:"medium", expl:"Le Jeu de Déchiquetage (Malevolent Shrine) est un domaine ouvert sans barrière, si puissant qu'il dépasse la limite traditionnelle des domaines." },
+  { q:"Qui a scellé Gojo Satoru dans la Prison Octogonale lors du Incident de Shibuya ?", a:["Mahito","Hanami","Geto Suguru (Kenjaku)","Jogo"], correct:2, cat:"Personnages", diff:"medium", expl:"Kenjaku, ayant pris le corps de Geto Suguru, a orchestré l'ensemble du plan du scellage de Gojo pendant l'incident de Shibuya." },
+  { q:"Quel est le vrai nom de l'antagoniste qui a usurpé le corps de Geto Suguru ?", a:["Uraume","Kenjaku","Naoya Zenin","Choso"], correct:1, cat:"Personnages", diff:"medium", expl:"Kenjaku est un sorcier ancestral capable de transplanter son cerveau dans d'autres corps. Il a auparavant habité le corps de Noritoshi Kamo." },
+  { q:"Quelle est la technique innée de Nanami Kento basée sur les proportions ?", a:["Ratio","Armure Maudite","Décimation","Onde de Choc"], correct:0, cat:"Techniques", diff:"medium", expl:"La technique du Ratio permet à Nanami de tracer une ligne sur un objet à 7/3 de sa longueur, créant un point de faiblesse qu'il frappe pour le briser." },
+  { q:"Comment s'appelle le shikigami ultime et incontrôlable de Fushiguro ?", a:["Le Garuda","Le Bouddha Aux Huit Poignées","La Bête à Huit Queues","Mahoraga"], correct:3, cat:"Techniques", diff:"medium", expl:"Mahoraga (Divine General Mahoraga) est le shikigami le plus puissant des Dix Ombres, jamais dompté par aucun sorcier du clan Zenin." },
+  { q:"Qui sont les 'Trois Grands Clans' du monde jujutsu ?", a:["Gojo, Kamo, Zenin","Zenin, Kamo, Gojo","Gojo, Fushiguro, Itadori","Kamo, Inumaki, Zenin"], correct:1, cat:"Univers", diff:"medium", expl:"Les trois grands clans sont le clan Zenin, le clan Kamo et le clan Gojo, qui dominent le monde des sorciers jujutsu depuis des siècles." },
+  { q:"Quelle est la particularité de la technique vocale d'Inumaki Toge ?", a:["Elle est silencieuse","Elle force l'obéissance physique","Elle crée des illusions","Elle absorbe l'énergie maudite"], correct:1, cat:"Techniques", diff:"medium", expl:"La Parole Maudite (Cursed Speech) d'Inumaki oblige les cibles à obéir littéralement à ses ordres, au prix de dommages à sa gorge." },
+  { q:"Qui est Choso par rapport à Itadori Yuji, selon les révélations du manga ?", a:["Son ennemi juré","Son frère aîné","Son maître","Un fléau sans lien"], correct:1, cat:"Personnages", diff:"medium", expl:"Choso reconnaît Itadori comme son frère car Kenjaku a utilisé le sang de l'ancêtre d'Itadori pour créer Choso et ses frères." },
+  { q:"Quel type d'énergie s'oppose à l'énergie maudite et permet de guérir ?", a:["Énergie Pure","Énergie Inversée","Énergie Céleste","Énergie Positive"], correct:1, cat:"Univers", diff:"medium", expl:"L'énergie maudite inversée (Reversed Cursed Technique) permet de soigner les blessures en inversant le flux d'énergie maudite." },
+  { q:"Lors de quel événement Todo Aoi combat-il aux côtés d'Itadori ?", a:["L'Incident de Shibuya","L'Échange Annuel","La Mission de Kyoto","La Bataille de Gare"], correct:1, cat:"Combat", diff:"medium", expl:"Todo et Itadori se battent ensemble lors de l'échange annuel, où Todo devient un allié inattendu d'Itadori en l'aidant à maîtriser le Cœur du Combat." },
+  { q:"Quelle est la technique de Todo Aoi qui échange sa position avec celle d'un autre ?", a:["Boogie Woogie","Swap","Position Change","Double Frappe"], correct:0, cat:"Techniques", diff:"medium", expl:"Le Boogie Woogie de Todo échange instantanément la position de deux objets ou personnes, en frappant dans ses mains." },
+  { q:"Comment s'appelle la technique d'Itadori liée au rythme développée avec Todo ?", a:["Flamme Noire","Cœur du Combat","Divergence Violente","Marée Maudite"], correct:1, cat:"Techniques", diff:"medium", expl:"Le Cœur du Combat (Divergent Fist) est une frappe retardée d'Itadori où l'énergie maudite suit le coup physique avec un léger décalage." },
+  { q:"Quel personnage est surnommé 'Le Sorcier le Plus Fort' ?", a:["Yuta Okkotsu","Nanami Kento","Gojo Satoru","Sukuna"], correct:2, cat:"Personnages", diff:"medium", expl:"Gojo Satoru est universellement reconnu comme le sorcier le plus fort du monde jujutsu moderne, tant par ses alliés que ses ennemis." },
+  { q:"Quel est l'objectif principal du personnage de Kenjaku concernant l'humanité ?", a:["Détruire le Japon","Évoluer l'humanité","Ressusciter Sukuna","Devenir immortel"], correct:1, cat:"Histoire", diff:"medium", expl:"Kenjaku cherche à faire évoluer l'humanité vers une forme supérieure en mélangeant le sang de sorciers à celui d'humains ordinaires." },
+  { q:"Quel fléau de grade spécial est associé aux volcans et à la lave ?", a:["Hanami","Dagon","Jogo","Mahito"], correct:2, cat:"Fléaux", diff:"medium", expl:"Jogo est un fléau de grade semi-spécial associé au feu et à la lave, considéré comme l'un des plus puissants parmi les fléaux de sa génération." },
+
+  // ══ DIFFICILE (10 questions) ══
+  { q:"Quelle est la condition exacte qui a permis à Toji Fushiguro de devenir le 'Chasseur de Sorciers' le plus redouté, malgré l'absence d'énergie maudite ?", a:["Corps Vide — Restriction Céleste","Corps Invisible","Corps Zéro","Méthode des Vides"], correct:0, cat:"Techniques", diff:"hard", expl:"La Restriction Céleste (Heavenly Restriction) de Toji l'a privé de toute énergie maudite, lui conférant en échange des capacités physiques surhumaines inégalées — assez pour tuer des sorciers de grade spécial." },
+  { q:"Combien de doigts de Sukuna Itadori a-t-il ingérés avant l'Incident de Shibuya ?", a:["10","15","16","18"], correct:2, cat:"Histoire", diff:"hard", expl:"Itadori avait ingéré 15 doigts de Sukuna avant Shibuya, puis en ingère un 16ème lors de l'incident pour libérer temporairement Sukuna." },
+  { q:"Quel est le grade officiel d'Itadori Yuji au sein de l'organisation jujutsu ?", a:["Grade 1","Aucun — condamné à mort","Grade Spécial","Semi-Grade 1"], correct:1, cat:"Univers", diff:"hard", expl:"Itadori n'est officiellement pas gradé : il est condamné à mort dès le début en tant qu'hôte de Sukuna. Il n'est toléré que pour le plan d'ingestion des 20 doigts." },
+  { q:"Quelle entité quasi-immortelle assure la barrière magique protégeant le Japon depuis des siècles ?", a:["Un fléau de grade spécial","Tengen","Un ancien roi-sorcier","Le Conseil des Anciens"], correct:1, cat:"Univers", diff:"hard", expl:"Tengen est un sorcier quasi-immortel dont la technique innée permet de maintenir les barrières qui protègent et cachent les installations jujutsu du Japon." },
+  { q:"Quelle est la mécanique exacte du contrat secret imposé par Sukuna lors du premier doigt ?", a:["1 heure de contrôle total","Sukuna peut agir librement la nuit","1 minute de contrôle à volonté, une seule fois","Itadori doit obéir à tout ordre"], correct:2, cat:"Univers", diff:"hard", expl:"Lors de l'ingestion du premier doigt, Sukuna a profité de la confusion pour imposer un contrat : 1 minute de contrôle total à un moment de son choix, sans qu'Itadori en garde le souvenir." },
+  { q:"Comment s'appelle la technique de Hakari Kinji et quel est son effet quand le jackpot est atteint ?", a:["Domaine du Hasard — invincibilité temporaire","Espace-Temps Jackpot — régénération d'énergie inversée infinie","Roue Maudite — clonage","Pachinko Mortel — champ de force"], correct:1, cat:"Techniques", diff:"hard", expl:"L'Espace-Temps Jackpot de Hakari crée une boucle temporelle. En atteignant le jackpot, il génère un flux d'énergie maudite inversée infini pendant 4 minutes 11 secondes, le rendant immortel et quasi-invincible." },
+  { q:"Quelle est la véritable origine de la technique des Dix Ombres dans l'héritage des clans ?", a:["Clan Gojo","Clan Kamo","Clan Zenin","Elle n'a pas de clan d'origine"], correct:2, cat:"Techniques", diff:"hard", expl:"La technique des Dix Ombres est une technique innée héréditaire exclusive du clan Zenin, ce qui explique pourquoi Fushiguro, un fils illégitime de Toji, y a accès." },
+  { q:"Quel est l'impact de 'L'Absorption' de Tengen sur les êtres humains normaux selon le lore ?", a:["Ils deviennent sorciers","Leur cerveau fusionne avec sa conscience","Ils perdent toute énergie maudite","Ils meurent instantanément"], correct:1, cat:"Univers", diff:"hard", expl:"Si Tengen fusionne avec des non-sorciers (des 'étoiles et étoiles montantes'), leur conscience est absorbée dans la sienne, supprimant toute individualité." },
+  { q:"Pourquoi l'organisation Jujutsu a-t-elle décidé d'utiliser Itadori plutôt que de l'exécuter immédiatement ?", a:["Sa force physique unique","Il est trop populaire pour être tué","Plan d'exécution différée : ingérer tous les doigts puis mourir en détruisant Sukuna","Gojo l'a protégé légalement"], correct:2, cat:"Histoire", diff:"hard", expl:"Le plan approuvé est qu'Itadori ingère tous les doigts de Sukuna, soit ensuite exécuté, détruisant définitivement Sukuna qui ne peut survivre sans hôte. C'est le seul moyen d'éliminer Sukuna de façon permanente." },
+  { q:"Quelle révélation concernant la mère d'Itadori Yuji lie son passé à Kenjaku ?", a:["Sa mère était une sorcière de grade spécial","Kenjaku a habité le corps de sa mère","Sa mère était Rika Orimoto réincarnée","Sa mère a créé Mahito"], correct:1, cat:"Histoire", diff:"hard", expl:"Kenjaku a habité le corps de la mère d'Itadori, implantant un cerveau cursed dans son crâne lors de sa création, ce qui fait d'Itadori un humain hors-norme capable d'héberger Sukuna." },
+];
+
+// ── STATE ──
+let questions=[], qi=0, score=0, answered=false, combo=0;
+let results=[];
+
+const flashEl   = document.getElementById('flash');
+const sfEl      = document.getElementById('score-flash');
+const sfVal     = document.getElementById('sf-val');
+const sfLbl     = document.getElementById('sf-lbl');
+const hardOverlay = document.getElementById('hard-overlay');
+const crackOverlay = document.getElementById('crack-overlay');
+const hardBorder   = document.getElementById('hard-border');
+const bgEl = document.getElementById('bg');
+const comboWrap = document.getElementById('combo-wrap');
+const comboVal = document.getElementById('combo-val');
+
+function doFlash(t){ flashEl.className=''; void flashEl.offsetWidth; flashEl.className=t; }
+function scoreFlash(val, isHard){
+  sfVal.textContent=val;
+  sfVal.className = isHard ? 'sf-val hard-pts' : 'sf-val';
+  sfLbl.className = isHard ? 'sf-lbl hard-pts' : 'sf-lbl';
+  sfEl.classList.remove('pop'); void sfEl.offsetWidth; sfEl.classList.add('pop');
+  setTimeout(()=>sfEl.classList.remove('pop'),700);
+}
+
+function spawnEmbers(count){
+  for(let i=0;i<count;i++){
+    setTimeout(()=>{
+      const e=document.createElement('div');
+      e.className='ember';
+      const dx=(Math.random()-0.5)*120;
+      e.style.setProperty('--dx',dx+'px');
+      e.style.left=Math.random()*100+'vw';
+      e.style.bottom='0px';
+      e.style.animationDuration=(1.5+Math.random()*2)+'s';
+      e.style.animationDelay='0s';
+      document.body.appendChild(e);
+      setTimeout(()=>e.remove(),4000);
+    }, i*60);
+  }
+}
+
+function triggerHardAnimation(){
+  // Fire overlay
+  hardOverlay.classList.remove('fire'); void hardOverlay.offsetWidth; hardOverlay.classList.add('fire');
+  // Crack
+  crackOverlay.classList.remove('crack'); void crackOverlay.offsetWidth; crackOverlay.classList.add('crack');
+  // Embers
+  spawnEmbers(30);
+  // Border
+  hardBorder.classList.add('on');
+  // BG
+  bgEl.classList.add('hard-bg');
+  // Cursor
+  cur.classList.add('hard-mode');
+  curRing.classList.add('hard-mode');
+  // Clean after
+  setTimeout(()=>{ hardOverlay.classList.remove('fire'); crackOverlay.classList.remove('crack'); }, 1400);
+}
+
+function clearHardMode(){
+  hardBorder.classList.remove('on');
+  bgEl.classList.remove('hard-bg');
+  cur.classList.remove('hard-mode');
+  curRing.classList.remove('hard-mode');
+}
+
+function updateCombo(correct){
+  if(correct){
+    combo++;
+    if(combo>=2){
+      comboVal.textContent='×'+combo;
+      comboWrap.classList.add('show');
+      comboWrap.querySelector('#combo-val').classList.remove('combo-pop');
+      void comboWrap.querySelector('#combo-val').offsetWidth;
+      comboWrap.querySelector('#combo-val').classList.add('combo-pop');
+    }
+  } else {
+    combo=0;
+    comboWrap.classList.remove('show');
+  }
+}
+
+function shuffle(arr){ return arr.slice().sort(()=>Math.random()-.5); }
+
+function startQuiz(){
+  questions = shuffle(ALL_QUESTIONS);
+  qi=0; score=0; answered=false; results=[]; combo=0;
+  document.getElementById('result-screen').classList.remove('show');
+  comboWrap.classList.remove('show');
+  clearHardMode();
+  loadQuestion();
+}
+
+function loadQuestion(){
+  if(qi>=questions.length){ showResults(); return; }
+  const q = questions[qi];
+  answered = false;
+
+  // update counter
+  document.getElementById('qnum').textContent = qi+1;
+  const fill = document.getElementById('progress-fill');
+  fill.style.width = ((qi/questions.length)*100)+'%';
+  fill.className = q.diff==='hard' ? 'hard' : '';
+
+  // diff tag
+  const catEl = document.getElementById('cat-tag');
+  catEl.textContent = q.cat;
+  if(q.diff==='easy')   { catEl.style.color='var(--green)'; }
+  else if(q.diff==='medium'){ catEl.style.color='var(--gold)'; }
+  else                       { catEl.style.color='var(--hard-r)'; }
+
+  // Hard alert
+  const hardAlert = document.getElementById('hard-alert');
+  if(q.diff==='hard'){
+    hardAlert.classList.add('show');
+    triggerHardAnimation();
+  } else {
+    hardAlert.classList.remove('show');
+    if(q.diff!=='hard') clearHardMode();
+  }
+
+  const qNumEl = document.getElementById('question-num');
+  const qTextEl = document.getElementById('question-text');
+  qNumEl.textContent = 'QUESTION ' + String(qi+1).padStart(2,'0');
+  qTextEl.textContent = q.q;
+  qTextEl.className = q.diff==='hard' ? 'hard-q' : '';
+
+  // Animate question in
+  const qWrap = document.getElementById('question-wrap');
+  qWrap.classList.remove('q-enter'); void qWrap.offsetWidth; qWrap.classList.add('q-enter');
+
+  // build answers
+  const answersEl = document.getElementById('answers');
+  answersEl.innerHTML='';
+  const letters = ['A','B','C','D'];
+  q.a.forEach((ans,i)=>{
+    const btn = document.createElement('div');
+    btn.className='ans-btn' + (q.diff==='hard'?' hard-ans':'');
+    btn.style.animationDelay=(i*0.07)+'s';
+    btn.classList.add('a-enter');
+    btn.innerHTML=`<div class="ans-letter">${letters[i]}</div><div class="ans-text">${ans}</div><div class="ans-icon" id="icon-${i}"></div>`;
+    btn.addEventListener('click',()=>onAnswer(i));
+    btn.addEventListener('mouseenter', bigCursor);
+    btn.addEventListener('mouseleave', normCursor);
+    answersEl.appendChild(btn);
+  });
+
+  // hide explanation & next
+  const expl = document.getElementById('explanation');
+  expl.classList.remove('show','hard-expl'); expl.textContent='';
+  const btnNext = document.getElementById('btn-next');
+  btnNext.classList.remove('show','hard-btn');
+  btnNext.textContent = qi+1 >= questions.length ? 'VOIR LES RÉSULTATS →' : 'QUESTION SUIVANTE →';
+}
+
+function onAnswer(idx){
+  if(answered) return;
+  answered=true;
+  const q = questions[qi];
+  const buttons = document.querySelectorAll('.ans-btn');
+  const isCorrect = idx === q.correct;
+  const isHard = q.diff==='hard';
+
+  buttons.forEach(b=>b.classList.add('locked'));
+
+  const chosen = buttons[idx];
+  const correctBtn = buttons[q.correct];
+
+  if(isCorrect){
+    chosen.classList.add('correct');
+    document.getElementById('icon-'+idx).textContent='✓';
+    score++;
+    doFlash(isHard ? 'hard-ok' : 'ok');
+    const pts = q.diff==='easy'?'+10':q.diff==='medium'?'+20':'+30';
+    scoreFlash(pts, isHard);
+    if(isHard) spawnEmbers(20);
+  } else {
+    chosen.classList.add('wrong');
+    document.getElementById('icon-'+idx).textContent='✗';
+    correctBtn.classList.add('reveal-correct');
+    document.getElementById('icon-'+q.correct).textContent='✓';
+    doFlash(isHard ? 'hard-bad' : 'bad');
+  }
+
+  updateCombo(isCorrect);
+
+  // explanation
+  const expl = document.getElementById('explanation');
+  expl.textContent = q.expl;
+  if(isHard) expl.classList.add('hard-expl');
+  setTimeout(()=>expl.classList.add('show'),100);
+
+  // next btn
+  const btnNext = document.getElementById('btn-next');
+  if(isHard) btnNext.classList.add('hard-btn');
+  setTimeout(()=>btnNext.classList.add('show'),400);
+
+  // save result
+  results.push({ correct:isCorrect, q:q.q, userAns:q.a[idx], rightAns:q.a[q.correct], diff:q.diff });
+}
+
+function onNext(){
+  qi++;
+  loadQuestion();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── RESULTS ──
+function getRank(pct){
+  if(pct===100) return '👑 Maître Sorcier de Grade Spécial';
+  if(pct>=90)  return '⚡ Sorcier Grade 1 Élite';
+  if(pct>=75)  return '🔥 Sorcier Grade 1';
+  if(pct>=60)  return '⚔️ Semi-Grade 1';
+  if(pct>=45)  return '🌀 Grade 2';
+  if(pct>=30)  return '📜 Grade 3';
+  return '🪄 Grade 4 — Continue à t\'entraîner !';
+}
+
+function showResults(){
+  clearHardMode();
+  document.getElementById('progress-fill').style.width='100%';
+  const pct = Math.round((score/questions.length)*100);
+  document.getElementById('res-score').textContent   = score+'/'+questions.length;
+  document.getElementById('res-correct').textContent = score;
+  document.getElementById('res-wrong').textContent   = questions.length-score;
+  document.getElementById('res-pct').textContent     = pct+'%';
+  document.getElementById('res-rank').textContent    = getRank(pct);
+  document.getElementById('res-eyebrow').textContent = pct>=60 ? 'Félicitations !' : 'Continue de t\'entraîner';
+
+  // review list
+  const reviewList = document.getElementById('review-list');
+  reviewList.innerHTML='';
+  results.forEach((r,i)=>{
+    const div=document.createElement('div');
+    div.className='review-item '+(r.correct?'ok':'nok');
+    const diffLabel = r.diff==='easy'?'FACILE':r.diff==='medium'?'MOYEN':'DIFFICILE';
+    div.innerHTML=`<div class="ri-icon">${r.correct?'✅':'❌'}</div><div class="ri-body"><div class="ri-q">${i+1}. ${r.q} <span class="ri-diff ${r.diff}">${diffLabel}</span></div><div class="ri-a">${r.correct?'Bonne réponse':'Ta réponse : '+r.userAns+' — Correct : <span>'+r.rightAns+'</span>'}</div></div>`;
+    reviewList.appendChild(div);
+  });
+
+  setTimeout(()=>{
+    document.getElementById('result-screen').classList.add('show');
+    document.getElementById('result-screen').scrollTop=0;
+  },300);
+}
+
+// ── EVENTS ──
+document.getElementById('btn-go').addEventListener('click',()=>{
+  document.getElementById('intro-screen').classList.add('hidden');
+  startQuiz();
+});
+document.getElementById('btn-next').addEventListener('click', onNext);
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  document.getElementById('result-screen').classList.remove('show');
+  document.getElementById('intro-screen').classList.remove('hidden');
+});
+
+// cursor on btns
+document.querySelectorAll('.btn-intro,.btn-res,#btn-next').forEach(b=>{
+  b.addEventListener('mouseenter',bigCursor);
+  b.addEventListener('mouseleave',normCursor);
+});
+</script>
+</body>
+</html>
